@@ -1,0 +1,51 @@
+name: Copy Next Level photos
+on:
+  push:
+    paths:
+      - ".github/workflows/nlp-photos.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  photos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Copy the 19 photos into images/ under their new names
+        run: |
+          mkdir -p images
+          UA="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
+          while read -r url name; do
+            curl -fsSL --retry 3 -A "$UA" -o "images/$name" "$url"
+            file "images/$name" | grep -qi 'web/p\|webp' || { echo "not a webp: $name"; exit 1; }
+            echo "$name $(stat -c %s images/$name)"
+          done <<'LIST'
+          https://completeoutdoors.com/wp-content/themes/complete-outdoors-child/assets/img/1000/co-hardscape-texture-8392.webp lakefront-screened-pool-and-spa-orlando.webp
+          https://completeoutdoors.com/wp-content/themes/complete-outdoors-child/assets/img/1000/co-backyard-aerial-8262.webp aerial-custom-pool-backyard-outdoor-kitchen.webp
+          https://completeoutdoors.com/wp-content/themes/complete-outdoors-child/assets/img/1000/co-pool-water-detail-8392-r1.webp tile-wall-scupper-waterfall-pool-clermont.webp
+          https://completeoutdoors.com/wp-content/themes/complete-outdoors-child/assets/img/1000/co-complete-environment-dusk-8348.webp screened-pool-lanai-at-dusk-central-florida.webp
+          https://completeoutdoors.com/wp-content/themes/complete-outdoors-child/assets/img/1000/co-travertine-pool-deck-8392.webp travertine-coping-paver-pool-deck-clermont.webp
+          https://completeoutdoors.com/wp-content/themes/complete-outdoors-child/assets/img/1000/co-screened-pool-8348.webp screened-pool-covered-patio-orlando.webp
+          https://completeoutdoors.com/wp-content/themes/complete-outdoors-child/assets/img/1000/co-lanai-entertaining-8348.webp overhead-screened-pool-raised-spa.webp
+          https://completeoutdoors.com/wp-content/themes/complete-outdoors-child/assets/img/1000/co-covered-outdoor-living-8348.webp raised-spa-blue-tile-spillover.webp
+          https://completeoutdoors.com/wp-content/themes/complete-outdoors-child/assets/img/1000/co-shellstone-detail-8398.webp natural-stone-paver-deck-closeup.webp
+          https://completeoutdoors.com/wp-content/themes/complete-outdoors-child/assets/img/1000/co-outdoor-living-aerial-8262.webp aerial-screened-pool-landscaped-backyard.webp
+          https://completeoutdoors.com/wp-content/themes/complete-outdoors-child/assets/img/1000/co-complete-environment-aerial-8398.webp pool-steps-glass-tile-stone-coping.webp
+          https://completeoutdoors.com/wp-content/themes/complete-outdoors-child/assets/img/1000/co-pool-renovation-8392.webp renovated-pool-glass-waterline-tile.webp
+          https://completeoutdoors.com/wp-content/uploads/2026/07/co-showroom-016-1024x683.webp design-center-display-pool-spa-fireplace.webp
+          https://completeoutdoors.com/wp-content/uploads/2026/07/co-showroom-120-1024x683.webp design-center-display-pool-dusk.webp
+          https://completeoutdoors.com/wp-content/uploads/2026/07/co-showroom-050-1024x683.webp scupper-and-fire-bowl-display-pool.webp
+          https://completeoutdoors.com/wp-content/uploads/2026/07/co-showroom-104-1024x683.webp cedar-pergola-cabana-daybed-showroom.webp
+          https://completeoutdoors.com/wp-content/uploads/2026/07/co-showroom-002-1024x683.webp outdoor-kitchen-and-tiki-bar-showroom.webp
+          https://completeoutdoors.com/wp-content/uploads/2026/07/co-showroom-006-1024x683.webp outdoor-kitchen-grill-hood-kamado-display.webp
+          https://completeoutdoors.com/wp-content/uploads/2026/07/co-showroom-022.webp complete-outdoors-design-center-showroom.webp
+          LIST
+          test "$(ls images | wc -l)" -eq 19
+      - name: Commit the photos
+        run: |
+          git config user.name "completeoutdoors-fl"
+          git config user.email "completeoutdoors-fl@users.noreply.github.com"
+          git add images
+          git diff --cached --quiet && { echo "Nothing new"; exit 0; }
+          git commit -m "Add Next Level photos under their own names"
+          git push
